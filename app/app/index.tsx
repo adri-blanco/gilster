@@ -40,6 +40,11 @@ export default function Home() {
             <Picker.Item label="5 seconds" value={5} />
           </Picker>
           <Button title="Start new game" onPress={() => router.push("game")} />
+          <Button
+            className="mt-4"
+            title="Settings"
+            onPress={() => router.push("settings")}
+          />
         </View>
       )}
     </SafeAreaView>
