@@ -1,6 +1,7 @@
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Image, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import useSpotifyAuth from "../hooks/use-spotify-auth";
 import { isLoggedIn } from "../utils/auth-utils";
 import { Picker } from "@react-native-picker/picker";
@@ -14,12 +15,24 @@ export default function Home() {
 
   const { promptAsync } = useSpotifyAuth();
   const { difficulty, setDifficulty } = useAppStore();
+  const loggedIn = isLoggedIn();
 
   return (
     <SafeAreaView className="flex-1 items-center justify-center gap-48">
+      {loggedIn && (
+        <Pressable
+          className="absolute right-4 top-16"
+          onPress={() => router.push("settings")}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          hitSlop={12}
+        >
+          <Ionicons name="settings-outline" size={32} color="white" />
+        </Pressable>
+      )}
       <Image source={Logo} style={{ width: 300, height: 300 }} />
 
-      {!isLoggedIn() ? (
+      {!loggedIn ? (
         <Button title="Login with Spotify" onPress={() => promptAsync()} />
       ) : (
         <View>
@@ -40,11 +53,6 @@ export default function Home() {
             <Picker.Item label="5 seconds" value={5} />
           </Picker>
           <Button title="Start new game" onPress={() => router.push("game")} />
-          <Button
-            className="mt-4"
-            title="Settings"
-            onPress={() => router.push("settings")}
-          />
         </View>
       )}
     </SafeAreaView>
