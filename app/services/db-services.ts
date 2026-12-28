@@ -44,3 +44,16 @@ export async function getSongs(
 
   return res;
 }
+
+export async function getPlaylistCounts(): Promise<Record<string, number>> {
+  const res = await db
+    .select({ game: songs.game, count: count() })
+    .from(songs)
+    .groupBy(songs.game);
+
+  return Object.fromEntries(res.map((r) => [r.game, r.count]));
+}
+
+export async function getSongsByGame(game: string): Promise<Song[]> {
+  return db.select().from(songs).where(eq(songs.game, game)).orderBy(songs.title);
+}
