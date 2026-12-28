@@ -12,7 +12,7 @@ export default function Settings() {
   return (
     <SafeAreaView className="flex-1 items-center justify-center gap-4">
       <Text style={{ fontSize: 32, textAlign: "center", width: 300 }}>
-        Choose the playlists you want to play with
+        Playlists
       </Text>
       {PLAYLISTS.map(({ value, label }) => {
         const checked = selectedGames.includes(value);
