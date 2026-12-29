@@ -1,7 +1,8 @@
 import sys
 import json
 from spotify_services import fetch_spotify_token, get_playlist, search_track
-from music_brainz_services import get_release_year
+from music_brainz_services import get_release_year, MusicBrainzUnavailable
+from discogs_services import get_discogs_year, discogs_enabled
 import time
 
 from dotenv import load_dotenv
@@ -77,9 +78,13 @@ def clean_song_name(song):
     return song.split("-")[0].split("(")[0].strip()
 
 
+MAX_MB_FAILURES = 5  # consecutive MusicBrainz failures before giving up on it
+
+
 def parse_tracks(data, headers):
     tracks = []
     i = 0
+    mb_failures = 0
 
     for item in data:
         i += 1
@@ -99,7 +104,21 @@ def parse_tracks(data, headers):
             track_info["song"], track_info["artist"], headers
         )
 
-        mb_year = get_release_year(track_info["song"], track_info["artist"])
+        mb_year = None
+        if mb_failures < MAX_MB_FAILURES:
+            try:
+                mb_year = get_release_year(track_info["song"], track_info["artist"])
+                mb_failures = 0
+            except MusicBrainzUnavailable as e:
+                mb_failures += 1
+                print(f"[{i}/{len(data)}] MusicBrainz unavailable ({mb_failures}/{MAX_MB_FAILURES}): {e}")
+        if mb_failures >= MAX_MB_FAILURES:
+            mb_year = get_discogs_year(track_info["song"], track_info["artist"])
+            if not discogs_enabled():
+                sys.exit(
+                    "MusicBrainz is unavailable and DISCOGS_TOKEN is not set. "
+                    "Progress is cached: rerun later to resume."
+                )
 
         if mb_year is not None and mb_year < year:
             print(
