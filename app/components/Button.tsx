@@ -1,9 +1,8 @@
-import { Button as RNButton, Touchable, TouchableOpacity } from "react-native";
 import { useTheme } from "@react-navigation/native";
+import PressScale from "./PressScale";
 import Text from "./Text";
 
 function Button({
-  className,
   onPress,
   title,
 }: {
@@ -14,26 +13,32 @@ function Button({
   const { colors } = useTheme();
 
   return (
-    <TouchableOpacity
-      className={className}
+    <PressScale
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
       style={{
-        paddingVertical: 12,
+        paddingVertical: 14,
         paddingHorizontal: 24,
+        minHeight: 56,
         backgroundColor: colors.primary,
-        borderRadius: 5,
+        borderRadius: 16,
+        borderCurve: "continuous",
         alignItems: "center",
+        justifyContent: "center",
       }}
     >
       <Text
         style={{
+          color: "#291554",
           fontFamily: "Zain_700Bold",
           fontSize: 32,
+          lineHeight: 36,
         }}
       >
         {title}
       </Text>
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

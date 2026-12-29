@@ -18,7 +18,7 @@ export default function Home() {
   const loggedIn = isLoggedIn();
 
   return (
-    <SafeAreaView className="flex-1 items-center justify-center gap-48">
+    <SafeAreaView className="flex-1 items-center justify-center gap-24">
       {loggedIn && (
         <Pressable
           className="absolute right-4 top-16"

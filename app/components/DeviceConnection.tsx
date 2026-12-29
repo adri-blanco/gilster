@@ -24,6 +24,9 @@ export default function DeviceConnection({
     <TouchableOpacity
       className="absolute bottom-0 right-0 p-4 flex flex-row items-center gap-2"
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Refresh Spotify device"
+      hitSlop={10}
     >
       <Text className="italic text-gray-400">
         {device ? device.name : "No device"}

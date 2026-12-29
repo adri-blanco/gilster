@@ -22,7 +22,7 @@ export default function Settings() {
   const total = selectedGames.reduce((sum, g) => sum + (counts[g] ?? 0), 0);
 
   return (
-    <SafeAreaView className="flex-1">
+    <SafeAreaView className="flex-1" edges={["bottom"]}>
       <ScrollView
         contentContainerStyle={{
           gap: 16,
