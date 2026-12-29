@@ -43,6 +43,55 @@
       "when": 1754663980958,
       "tag": "0005_hitster_summer_party",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798507482082,
+      "tag": "0006_hitster_portugal",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798507489135,
+      "tag": "0007_hitster_latino",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798507489792,
+      "tag": "0008_hitster_espanol_rock",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798507490426,
+      "tag": "0009_batalla_de_las_generaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798507491057,
+      "tag": "0010_los_40",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798507491693,
+      "tag": "0011_soundtracks",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798507492345,
+      "tag": "0012_guilty_pleasures_portugal",
+      "breakpoints": true
     }
   ]
 }
