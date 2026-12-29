@@ -52,6 +52,24 @@ export default function RootLayout() {
         <Stack>
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="game" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="settings"
+            options={{
+              title: "Settings",
+              headerStyle: { backgroundColor: Theme.colors.background },
+              headerShadowVisible: false,
+              headerTitleStyle: { fontFamily: "Zain_700Bold", fontSize: 24 },
+            }}
+          />
+          <Stack.Screen
+            name="playlist"
+            options={{
+              title: "Songs",
+              headerStyle: { backgroundColor: Theme.colors.background },
+              headerShadowVisible: false,
+              headerTitleStyle: { fontFamily: "Zain_700Bold", fontSize: 24 },
+            }}
+          />
         </Stack>
       </SafeAreaProvider>
     </ThemeProvider>

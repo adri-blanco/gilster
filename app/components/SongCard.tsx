@@ -2,6 +2,7 @@ import { Animated, Image, View } from "react-native";
 import Text from "./Text";
 import { Song } from "../db/schema";
 import { useEffect, useRef } from "react";
+import { PLAYLISTS } from "../utils/playlists";
 
 function SongCard({ song }: { song: Song }) {
   const opacity = useRef(new Animated.Value(0)).current;
@@ -25,6 +26,9 @@ function SongCard({ song }: { song: Song }) {
       <View className="mt-8 items-center gap-4">
         <Text className="text-3xl font-bold">{song.title}</Text>
         <Text className="text-3xl">{song.artist}</Text>
+        <Text className="text-sm opacity-50">
+          {PLAYLISTS.find((p) => p.value === song.game)?.label ?? song.game}
+        </Text>
       </View>
     </Animated.View>
   );

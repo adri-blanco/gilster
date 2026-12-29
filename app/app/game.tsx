@@ -26,7 +26,7 @@ export default function Game() {
         console.error("Error fetching device:", error);
       });
 
-    getYears().then((years) => {
+    getYears(appStore.selectedGames).then((years) => {
       appStore.setYears(years);
 
       getNextSong().then((initial) => setCurrentSong(initial));
