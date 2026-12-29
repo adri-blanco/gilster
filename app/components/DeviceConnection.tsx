@@ -1,39 +1,37 @@
-import { Text, TouchableOpacity, View } from "react-native";
-import { getDevice } from "../services/spotify-services";
+import { Pressable } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useTheme } from "@react-navigation/native";
+import openSpotify from "../utils/open-spotify";
+import Text from "./Text";
 
 interface DeviceConnectionProps {
-  device: SpotifyApi.UserDevice | null;
-  setDevice: (device: SpotifyApi.UserDevice | null) => void;
+  // undefined until the first check finishes
+  device: SpotifyApi.UserDevice | null | undefined;
 }
 
-export default function DeviceConnection({
-  device,
-  setDevice,
-}: DeviceConnectionProps) {
-  const onPress = () => {
-    getDevice()
-      .then((device) => {
-        setDevice(device);
-      })
-      .catch((error) => {
-        console.error("Error fetching device:", error);
-      });
-  };
+export default function DeviceConnection({ device }: DeviceConnectionProps) {
+  const { colors } = useTheme();
 
   return (
-    <TouchableOpacity
-      className="absolute bottom-0 right-0 p-4 flex flex-row items-center gap-2"
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Refresh Spotify device"
-      hitSlop={10}
+    <Pressable
+      className="flex-row self-center items-center gap-2"
+      style={{ minHeight: 44 }}
+      disabled={device !== null}
+      onPress={openSpotify}
+      accessibilityRole={device === null ? "button" : "text"}
     >
-      <Text className="italic text-gray-400">
-        {device ? device.name : "No device"}
-      </Text>
-      <View
-        className={`${device ? "bg-green-300" : "bg-red-300"} w-2 h-2 rounded-full`}
+      <MaterialCommunityIcons
+        name="spotify"
+        size={22}
+        color={device ? "#1ED760" : colors.primary}
       />
-    </TouchableOpacity>
+      <Text style={{ fontSize: 18 }}>
+        {device
+          ? `Playing on ${device.name}`
+          : device === null
+            ? "Spotify is closed. Tap to open"
+            : "Looking for Spotify…"}
+      </Text>
+    </Pressable>
   );
 }
