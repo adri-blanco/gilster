@@ -1,18 +1,4 @@
-import { useShallow } from "zustand/react/shallow";
 import useAppStore from "../stores/app-store";
 
-export const isLoggedIn = () => {
-  const [accessToken, refreshToken, expiresAt] = useAppStore(
-    useShallow((state) => [
-      state.accessToken,
-      state.refreshToken,
-      state.expiresAt,
-    ])
-  );
-
-  return (
-    accessToken !== null &&
-    refreshToken !== null &&
-    expiresAt > new Date().getTime()
-  );
-};
+// An expired access token is renewed on the next call to Spotify.
+export const isLoggedIn = () => useAppStore((state) => !!state.refreshToken);

@@ -1,4 +1,4 @@
-import { TokenResponse } from "expo-auth-session";
+import { refreshAsync, TokenError, TokenResponse } from "expo-auth-session";
 import useAppStore from "../stores/app-store";
 import spotifyApi from "./spotify-api";
 
@@ -10,7 +10,9 @@ export function updateTokens(tokenResponse: TokenResponse) {
     spotifyApi.setRefreshToken(tokenResponse.refreshToken);
   }
 
-  const refreshToken = tokenResponse.refreshToken || "";
+  // Spotify doesn't always send a new refresh token; the old one is still valid.
+  const refreshToken =
+    tokenResponse.refreshToken || spotifyApi.getRefreshToken() || "";
   const expiresIn = tokenResponse.expiresIn || 0;
 
   setAuth(
@@ -20,30 +22,37 @@ export function updateTokens(tokenResponse: TokenResponse) {
   );
 }
 
-async function beforeApiCall() {
+async function refreshTokens() {
   try {
-    const expiresAt = useAppStore.getState().expiresAt;
+    const tokenResponse = await refreshAsync(
+      {
+        clientId: spotifyApi.getClientId() || "",
+        refreshToken: spotifyApi.getRefreshToken() || "",
+      },
+      { tokenEndpoint: "https://accounts.spotify.com/api/token" }
+    );
 
-    if (new Date().getTime() > expiresAt - 10000) {
-      const url = "https://accounts.spotify.com/api/token";
-      const body = `grant_type=refresh_token&refresh_token=${encodeURIComponent(
-        spotifyApi.getRefreshToken() || ""
-      )}&client_id=${encodeURIComponent(spotifyApi.getClientId() || "")}`;
-
-      const payload = {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body,
-      };
-      const response = await fetch(url, payload);
-      const data = await response.json();
-
-      updateTokens(data);
-    }
+    updateTokens(tokenResponse);
   } catch (err) {
     console.error("Error refreshing access token:", err);
+    // The session was revoked: clear it so Home asks to log in again.
+    if (err instanceof TokenError && err.code === "invalid_grant") {
+      useAppStore.getState().setAuth("", "", 0);
+    }
+  }
+}
+
+let refreshing: Promise<void> | null = null;
+
+async function beforeApiCall() {
+  const expiresAt = useAppStore.getState().expiresAt;
+
+  if (new Date().getTime() > expiresAt - 10000) {
+    // Shared: a refresh token may only work once, and calls can overlap.
+    refreshing ??= refreshTokens().finally(() => {
+      refreshing = null;
+    });
+    await refreshing;
   }
 }
 
