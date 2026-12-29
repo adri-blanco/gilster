@@ -1,29 +1,23 @@
 import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Pressable, ScrollView, View } from "react-native";
 import { useTheme } from "@react-navigation/native";
 import Text from "../components/Text";
 import useAppStore from "../stores/app-store";
 import { PLAYLISTS } from "../utils/playlists";
-import { getPlaylistCounts, getSongsByGame } from "../services/db-services";
-import { Song } from "../db/schema";
+import { getPlaylistCounts } from "../services/db-services";
 
 export default function Settings() {
   const { colors } = useTheme();
   const { selectedGames, toggleGame } = useAppStore();
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [open, setOpen] = useState<string | null>(null);
-  const [songs, setSongs] = useState<Song[]>([]);
+  const router = useRouter();
 
   useEffect(() => {
     getPlaylistCounts().then(setCounts);
   }, []);
-
-  const toggleSongs = async (game: string) => {
-    if (open === game) return setOpen(null);
-    setSongs(await getSongsByGame(game));
-    setOpen(game);
-  };
 
   const total = selectedGames.reduce((sum, g) => sum + (counts[g] ?? 0), 0);
 
@@ -31,21 +25,21 @@ export default function Settings() {
     <SafeAreaView className="flex-1">
       <ScrollView
         contentContainerStyle={{
-          alignItems: "center",
           gap: 16,
           paddingVertical: 32,
+          paddingHorizontal: 24,
         }}
       >
-        <Text style={{ fontSize: 32, textAlign: "center", width: 300 }}>
-          Playlists
-        </Text>
-        <Text style={{ fontSize: 20, opacity: 0.7, width: 300 }}>
-          {total} songs selected
-        </Text>
+        <View>
+          <Text style={{ fontSize: 32 }}>Playlists</Text>
+          <Text style={{ fontSize: 20, opacity: 0.7 }}>
+            {total} songs selected
+          </Text>
+        </View>
         {PLAYLISTS.map(({ value, label }) => {
           const checked = selectedGames.includes(value);
           return (
-            <View key={value} style={{ width: 300, gap: 8 }}>
+            <View key={value}>
               <View className="flex-row items-center gap-4">
                 <Pressable
                   onPress={() => toggleGame(value)}
@@ -72,22 +66,19 @@ export default function Settings() {
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => toggleSongs(value)}
+                  onPress={() =>
+                    router.push({
+                      pathname: "playlist",
+                      params: { game: value, label },
+                    })
+                  }
                   accessibilityRole="button"
                   accessibilityLabel={`Show songs of ${label}`}
                   hitSlop={8}
                 >
-                  <Text style={{ fontSize: 20, color: colors.primary }}>
-                    {open === value ? "Hide" : "Songs"}
-                  </Text>
+                  <Ionicons name="list" size={28} color={colors.primary} />
                 </Pressable>
               </View>
-              {open === value &&
-                songs.map((s) => (
-                  <Text key={s.id} style={{ fontSize: 18, opacity: 0.8 }}>
-                    {s.title} — {s.artist}
-                  </Text>
-                ))}
             </View>
           );
         })}

@@ -4,10 +4,10 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
+    "android": "expo run:android",
     "android:publish": "eas build --platform android --profile preview",
     "ios:publish": "eas build --platform ios --profile preview",
-    "ios": "expo start --ios",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "migrations:generate": "drizzle-kit generate --name",
     "migrations:custom": "drizzle-kit generate --custom --name"
