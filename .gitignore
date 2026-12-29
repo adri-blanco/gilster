@@ -205,3 +205,7 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Expo prebuild output (the project uses EAS managed builds)
+/app/android/
+/app/ios/
