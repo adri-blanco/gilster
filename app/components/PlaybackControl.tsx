@@ -1,5 +1,6 @@
 import { useRef, useEffect } from "react";
-import { TouchableOpacity, Animated, Easing } from "react-native";
+import { Animated, Easing } from "react-native";
+import PressScale from "./PressScale";
 
 const PlayIcon = require("../assets/play.png");
 const PauseIcon = require("../assets/pause.png");
@@ -10,58 +11,57 @@ interface PlaybackControlProps {
 }
 
 function PlaybackControl({ isPlaying, togglePlay }: PlaybackControlProps) {
-  const bounceAnim = useRef(new Animated.Value(0)).current;
+  const float = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (isPlaying) {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(bounceAnim, {
-            toValue: -5,
-            duration: 600,
-            easing: Easing.linear,
-            useNativeDriver: true,
-          }),
-          Animated.timing(bounceAnim, {
-            toValue: 0,
-            duration: 600,
-            easing: Easing.linear,
-            useNativeDriver: true,
-          }),
-          Animated.timing(bounceAnim, {
-            toValue: 5,
-            duration: 600,
-            easing: Easing.linear,
-            useNativeDriver: true,
-          }),
-          Animated.timing(bounceAnim, {
-            toValue: 0,
-            duration: 600,
-            easing: Easing.linear,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
-    } else {
-      bounceAnim.stopAnimation();
-      bounceAnim.setValue(0);
+    if (!isPlaying) {
+      // Spring home from the live value instead of snapping.
+      Animated.spring(float, {
+        toValue: 0,
+        damping: 20,
+        stiffness: 200,
+        mass: 1,
+        useNativeDriver: true,
+      }).start();
+      return;
     }
-  }, [isPlaying, bounceAnim]);
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(float, {
+          toValue: -6,
+          duration: 1200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(float, {
+          toValue: 6,
+          duration: 1200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isPlaying, float]);
 
   return (
-    <TouchableOpacity
-      className="flex-row items-center justify-between p-4"
+    <PressScale
       onPress={togglePlay}
+      scaleTo={0.94}
+      accessibilityRole="button"
+      accessibilityLabel={isPlaying ? "Pause" : "Play"}
+      style={{ padding: 16 }}
     >
       <Animated.Image
         source={isPlaying ? PauseIcon : PlayIcon}
         style={{
-          width: 300,
-          height: 300,
-          transform: [{ translateY: bounceAnim }],
+          width: 280,
+          height: 280,
+          transform: [{ translateY: float }],
         }}
       />
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { View, Image } from "react-native";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { pause, play, getDevice } from "../services/spotify-services";
 import DeviceConnection from "../components/DeviceConnection";
 import { getYears } from "../services/db-services";
@@ -16,6 +17,7 @@ export default function Game() {
   const [currentSong, setCurrentSong] = useState<Song | null>(null);
   const [device, setDevice] = useState<SpotifyApi.UserDevice | null>(null);
   const appStore = useAppStore();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     getDevice()
@@ -68,8 +70,11 @@ export default function Game() {
   };
 
   return (
-    <View className="flex-1 px-8">
-      <View className="items-space-between flex-1 mb-12">
+    <View
+      className="flex-1 px-8"
+      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+    >
+      <View className="flex-1 mb-12">
         <View className="flex-1 items-center justify-center gap-16">
           {showSong && currentSong ? (
             <SongCard song={currentSong} />
@@ -79,7 +84,6 @@ export default function Game() {
         </View>
         {!showSong ? (
           <Button
-            className="items-end"
             title="See answer"
             onPress={() => {
               setShowSong(!showSong);

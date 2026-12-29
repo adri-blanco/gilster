@@ -24,7 +24,7 @@ const Theme: ReactNavigation.Theme = {
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
-  useFonts({
+  const [fontsLoaded] = useFonts({
     Truculenta_600SemiBold,
     Zain_400Regular,
     Zain_700Bold,
@@ -37,7 +37,7 @@ export default function RootLayout() {
       </SafeAreaView>
     );
   }
-  if (!success) {
+  if (!success || !fontsLoaded) {
     return (
       <SafeAreaView>
         <Text>Migration is in progress...</Text>
@@ -47,7 +47,7 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={Theme}>
-      <StatusBar />
+      <StatusBar barStyle="light-content" />
       <SafeAreaProvider>
         <Stack>
           <Stack.Screen name="index" options={{ headerShown: false }} />
