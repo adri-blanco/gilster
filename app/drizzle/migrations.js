@@ -12,6 +12,7 @@ import m0009 from './0009_batalla_de_las_generaciones.sql';
 import m0010 from './0010_los_40.sql';
 import m0011 from './0011_soundtracks.sql';
 import m0012 from './0012_guilty_pleasures_portugal.sql';
+import m0013 from './0013_fix_release_years.sql';
 
   export default {
     journal,
@@ -28,7 +29,8 @@ m0008,
 m0009,
 m0010,
 m0011,
-m0012
+m0012,
+m0013
     }
   }
   
