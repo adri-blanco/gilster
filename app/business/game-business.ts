@@ -1,29 +1,25 @@
 import { Song } from "../db/schema";
-import { getSongs } from "../services/db-services";
+import { getSongs, getYears } from "../services/db-services";
 import useAppStore from "../stores/app-store";
 import getRandomInt from "../utils/random";
 
 export async function getNextSong(): Promise<Song> {
-  const { usedIds, years, addUsedIds, setYears, selectedGames } = useAppStore.getState();
-  const keys = Object.keys(years);
-  const selectedYear = getRandomInt(0, keys.length - 1);
+  const { selectedGames, addUsedIds, clearUsedIds } = useAppStore.getState();
 
-  const year = parseInt(keys[selectedYear]);
-  const songsSelectable = await getSongs(
-    parseInt(keys[selectedYear]),
-    usedIds,
+  let years = await getYears(useAppStore.getState().usedIds, selectedGames);
+  if (years.length === 0) {
+    // Every song has been played: start over instead of getting stuck.
+    clearUsedIds();
+    years = await getYears([], selectedGames);
+  }
+
+  const songs = await getSongs(
+    years[getRandomInt(0, years.length - 1)],
+    useAppStore.getState().usedIds,
     selectedGames
   );
-  const selectedIndex = getRandomInt(0, songsSelectable.length - 1);
+  const song = songs[getRandomInt(0, songs.length - 1)];
+  addUsedIds(song.spotify_uri);
 
-  const newYears = { ...years };
-  if (years[year] > 1) {
-    newYears[year] -= 1;
-  } else {
-    delete newYears[year];
-  }
-  setYears(newYears);
-  addUsedIds(songsSelectable[selectedIndex].spotify_uri);
-
-  return songsSelectable[selectedIndex];
+  return song;
 }

@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Modal, Pressable, View } from "react-native";
+import {
+  ActivityIndicator,
+  Animated,
+  Modal,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import openSpotify from "../utils/open-spotify";
 import Button from "./Button";
 import Text from "./Text";
+
+// Taller than the sheet, so it ends fully off screen.
+const TRAVEL = 480;
 
 interface SpotifySheetProps {
   visible: boolean;
@@ -20,38 +31,65 @@ export default function SpotifySheet({
   const insets = useSafeAreaInsets();
   const enter = useRef(new Animated.Value(0)).current;
   const [opened, setOpened] = useState(false);
+  // Stays true while the sheet slides out.
+  const [mounted, setMounted] = useState(false);
+  // Android first lays the modal out with no size; that frame must not be seen.
+  const [ready, setReady] = useState(false);
+  const { fontScale } = useWindowDimensions();
 
   useEffect(() => {
     if (!visible) return;
     setOpened(false);
-    enter.setValue(0);
+    setMounted(true);
+  }, [visible]);
+
+  useEffect(() => {
+    if (!mounted || !ready) return;
+    // Re-targets from the live value, so it can turn back halfway.
     Animated.spring(enter, {
-      toValue: 1,
-      damping: 26,
+      toValue: visible ? 1 : 0,
+      damping: 32,
       stiffness: 260,
       mass: 1,
+      // On the way out, don't block the screen for a tail nobody sees.
+      ...(!visible && { restDisplacementThreshold: 0.01, restSpeedThreshold: 1 }),
       useNativeDriver: true,
-    }).start();
-  }, [visible, enter]);
+    }).start(({ finished }) => {
+      if (!finished || visible) return;
+      setMounted(false);
+      setReady(false);
+    });
+  }, [visible, mounted, ready, enter]);
 
   return (
     <Modal
-      visible={visible}
+      visible={mounted}
       transparent
-      animationType="fade"
+      animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <Pressable
-        className="flex-1"
-        style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-      />
-      {/* Keeps the scrim behind the rounded corners. */}
-      <View style={{ backgroundColor: "rgba(0,0,0,0.45)" }}>
+      <View
+        className="flex-1 justify-end"
+        style={{ opacity: ready ? 1 : 0 }}
+        onLayout={(e) => {
+          if (e.nativeEvent.layout.height > 0) setReady(true);
+        }}
+      >
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: "rgba(0,0,0,0.45)", opacity: enter },
+          ]}
+        >
+          <Pressable
+            className="flex-1"
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          />
+        </Animated.View>
         <Animated.View
           style={{
             backgroundColor: "#3B2370",
@@ -65,8 +103,8 @@ export default function SpotifySheet({
               {
                 translateY: enter.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [400, 0],
-                  extrapolateRight: "clamp",
+                  outputRange: [TRAVEL * Math.max(1, fontScale), 0],
+                  extrapolate: "clamp",
                 }),
               },
             ],

@@ -55,7 +55,7 @@ export default function RootLayout() {
           <Stack.Screen
             name="settings"
             options={{
-              title: "Settings",
+              title: "Playlists",
               headerStyle: { backgroundColor: Theme.colors.background },
               headerShadowVisible: false,
               headerTitleStyle: { fontFamily: "Zain_700Bold", fontSize: 24 },
@@ -63,12 +63,12 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="playlist"
-            options={{
-              title: "Songs",
+            options={({ route }) => ({
+              title: (route.params as { label?: string })?.label ?? "Songs",
               headerStyle: { backgroundColor: Theme.colors.background },
               headerShadowVisible: false,
               headerTitleStyle: { fontFamily: "Zain_700Bold", fontSize: 24 },
-            }}
+            })}
           />
         </Stack>
       </SafeAreaProvider>

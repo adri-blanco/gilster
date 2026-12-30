@@ -1,7 +1,6 @@
 import { and, count, eq, inArray, max, min, notInArray } from "drizzle-orm";
 import { db } from "../db";
 import { songs, Song } from "../db/schema";
-import { Years } from "../stores/game-slice";
 
 export async function getSong(): Promise<Song | null> {
   const res = await db.select().from(songs).limit(1);
@@ -9,20 +8,22 @@ export async function getSong(): Promise<Song | null> {
   return res[0];
 }
 
-export async function getYears(selectedGames: string[]): Promise<Years> {
+// Years that still have a song to play.
+export async function getYears(
+  usedIds: string[],
+  selectedGames: string[]
+): Promise<number[]> {
   const res = await db
-    .select({ count: count(), year: songs.release })
+    .selectDistinct({ year: songs.release })
     .from(songs)
-    .where(inArray(songs.game, selectedGames))
-    .groupBy(songs.release)
-    .orderBy(songs.release);
+    .where(
+      and(
+        notInArray(songs.spotify_uri, usedIds),
+        inArray(songs.game, selectedGames)
+      )
+    );
 
-  const output: Years = {};
-  res.forEach((item) => {
-    output[item.year] = item.count;
-  });
-
-  return output;
+  return res.map((item) => item.year);
 }
 
 export async function getSongs(

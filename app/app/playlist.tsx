@@ -7,8 +7,8 @@ import { getSongsByGame } from "../services/db-services";
 import { Song } from "../db/schema";
 
 export default function Playlist() {
-  const { game, label } = useLocalSearchParams<{ game: string; label: string }>();
-  const [songs, setSongs] = useState<Song[]>([]);
+  const { game } = useLocalSearchParams<{ game: string }>();
+  const [songs, setSongs] = useState<Song[] | null>(null);
 
   useEffect(() => {
     getSongsByGame(game).then(setSongs);
@@ -20,8 +20,8 @@ export default function Playlist() {
         data={songs}
         keyExtractor={(s) => String(s.id)}
         ListHeaderComponent={
-          <Text style={{ fontSize: 32, marginBottom: 16 }}>
-            {label} ({songs.length})
+          <Text style={{ fontSize: 20, opacity: 0.7, marginTop: 8, marginBottom: 8 }}>
+            {songs ? `${songs.length} songs` : " "}
           </Text>
         }
         renderItem={({ item }) => (

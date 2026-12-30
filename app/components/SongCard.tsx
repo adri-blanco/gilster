@@ -1,10 +1,20 @@
 import { Animated, Image, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@react-navigation/native";
+import PressScale from "./PressScale";
 import Text from "./Text";
 import { Song } from "../db/schema";
 import { useEffect, useRef } from "react";
 import { PLAYLISTS } from "../utils/playlists";
 
-function SongCard({ song }: { song: Song }) {
+interface SongCardProps {
+  song: Song;
+  isPlaying: boolean;
+  togglePlay: () => void;
+}
+
+function SongCard({ song, isPlaying, togglePlay }: SongCardProps) {
+  const { colors } = useTheme();
   const enter = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -37,11 +47,39 @@ function SongCard({ song }: { song: Song }) {
       >
         {song.release}
       </Text>
-      <Image
-        source={{ uri: song.cover }}
-        accessibilityLabel={`${song.title} cover`}
-        style={{ width: 300, height: 300, borderRadius: 20, marginTop: 8 }}
-      />
+      <View style={{ marginTop: 8 }}>
+        <Image
+          source={{ uri: song.cover }}
+          accessibilityLabel={`${song.title} cover`}
+          // The card already fades in; Android would fade the cover again.
+          fadeDuration={0}
+          style={{ width: 300, height: 300, borderRadius: 20 }}
+        />
+        <View style={{ position: "absolute", right: 12, bottom: 12 }}>
+          <PressScale
+            onPress={togglePlay}
+            accessibilityRole="button"
+            accessibilityLabel={isPlaying ? "Pause" : "Play"}
+            hitSlop={8}
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: colors.primary,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Ionicons
+              name={isPlaying ? "pause" : "play"}
+              size={28}
+              color={colors.background}
+              // The triangle's weight sits to the left of its box.
+              style={{ marginLeft: isPlaying ? 0 : 3 }}
+            />
+          </PressScale>
+        </View>
+      </View>
       <View className="mt-8 items-center gap-1">
         <Text
           numberOfLines={2}
@@ -60,7 +98,7 @@ function SongCard({ song }: { song: Song }) {
         >
           {song.artist}
         </Text>
-        <Text className="text-sm opacity-50 mt-2">
+        <Text style={{ fontSize: 18, opacity: 0.6, marginTop: 4 }}>
           {PLAYLISTS.find((p) => p.value === song.game)?.label ?? song.game}
         </Text>
       </View>

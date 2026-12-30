@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
-import { AppState, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Image, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { pause, play, getDevice } from "../services/spotify-services";
 import DeviceConnection from "../components/DeviceConnection";
-import { getYears } from "../services/db-services";
 import { Song } from "../db/schema";
 import useAppStore from "../stores/app-store";
 import { getNextSong } from "../business/game-business";
@@ -11,6 +10,9 @@ import Button from "../components/Button";
 import PlaybackControl from "../components/PlaybackControl";
 import SongCard from "../components/SongCard";
 import SpotifySheet from "../components/SpotifySheet";
+
+// "See answer" and "Next song" share one spot, so a double tap must not press both.
+const DOUBLE_TAP_MS = 500;
 
 export default function Game() {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -22,6 +24,17 @@ export default function Game() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const appStore = useAppStore();
   const insets = useSafeAreaInsets();
+  // The playback in progress; null once it's stopped.
+  const playback = useRef<object | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastPress = useRef(0);
+
+  const loadSong = async () => {
+    const song = await getNextSong();
+    setCurrentSong(song);
+    // Ready before the answer is shown. If it fails, the card loads it.
+    Image.prefetch(song.cover).catch(() => {});
+  };
 
   const refreshDevice = async () => {
     try {
@@ -38,11 +51,11 @@ export default function Game() {
   useEffect(() => {
     refreshDevice();
 
-    getYears(appStore.selectedGames).then((years) => {
-      appStore.setYears(years);
+    loadSong().catch(console.error);
 
-      getNextSong().then((initial) => setCurrentSong(initial));
-    });
+    return () => {
+      if (playback.current) stopSong();
+    };
   }, []);
 
   // Coming back from Spotify is the moment the device usually shows up.
@@ -69,19 +82,35 @@ export default function Game() {
     return () => clearTimeout(timeout);
   }, [sheetOpen, !!device]);
 
+  const pauseSpotify = () =>
+    pause().catch((error) => console.error("Error pausing track:", error));
+
+  const stopSong = () => {
+    playback.current = null;
+    clearTimeout(timer.current);
+    setIsPlaying(false);
+    pauseSpotify();
+  };
+
   const startSong = async (target: SpotifyApi.UserDevice) => {
     if (!currentSong) return;
+    const current = {};
+    playback.current = current;
     setIsPlaying(true);
     try {
       await play(currentSong.spotify_uri, target.id || undefined);
+      if (playback.current !== current) {
+        // Stopped before Spotify started, so that pause came too early.
+        if (!playback.current) pauseSpotify();
+        return;
+      }
       if (appStore.difficulty > 0) {
-        setTimeout(() => {
-          pause();
-          setIsPlaying(false);
-        }, appStore.difficulty * 1000);
+        timer.current = setTimeout(stopSong, appStore.difficulty * 1000);
       }
     } catch (error) {
       console.error("Error playing track:", error);
+      if (playback.current !== current) return;
+      playback.current = null;
       setIsPlaying(false);
       // Spotify may have been closed since the last check.
       if (!(await refreshDevice())) setSheetOpen(true);
@@ -90,8 +119,7 @@ export default function Game() {
 
   const togglePlay = async () => {
     if (isPlaying) {
-      pause();
-      setIsPlaying(false);
+      stopSong();
       return;
     }
     const target = device ?? (await refreshDevice());
@@ -102,15 +130,16 @@ export default function Game() {
     }
   };
 
-  const onNextSong = async () => {
+  const onMainPress = async () => {
+    const now = Date.now();
+    if (now - lastPress.current < DOUBLE_TAP_MS) return;
+    lastPress.current = now;
+
+    setShowSong(!showSong);
+    if (!showSong) return;
+    if (isPlaying) stopSong();
     try {
-      if (isPlaying) {
-        await pause();
-        setIsPlaying(false);
-      }
-      setShowSong(false);
-      const nextSong = await getNextSong();
-      setCurrentSong(nextSong);
+      await loadSong();
     } catch (err) {
       console.error(err);
     }
@@ -124,21 +153,19 @@ export default function Game() {
       <View className="flex-1 mb-12">
         <View className="flex-1 items-center justify-center gap-16">
           {showSong && currentSong ? (
-            <SongCard song={currentSong} />
+            <SongCard
+              song={currentSong}
+              isPlaying={isPlaying}
+              togglePlay={togglePlay}
+            />
           ) : (
             <PlaybackControl isPlaying={isPlaying} togglePlay={togglePlay} />
           )}
         </View>
-        {!showSong ? (
-          <Button
-            title="See answer"
-            onPress={() => {
-              setShowSong(!showSong);
-            }}
-          />
-        ) : (
-          <Button title="Next song" onPress={onNextSong} />
-        )}
+        <Button
+          title={showSong ? "Next song" : "See answer"}
+          onPress={onMainPress}
+        />
       </View>
       <DeviceConnection device={device} />
       <SpotifySheet
